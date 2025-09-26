@@ -12,11 +12,11 @@
 
   <!-- Bộ lọc -->
   <div class="row mb-3">
-    <div class="col-md-4">
+    <div class="col-md-3">
       <input type="number" id="filterCategoryId" class="form-control" placeholder="Nhập Category ID">
     </div>
-    <div class="col-md-4">
-      <button class="btn btn-info" onclick="loadProducts()">📋 Xem tất cả (theo giá)</button>
+    <div class="col-md-6">
+      <button class="btn btn-info me-2" onclick="loadProducts()">📋 Xem tất cả (theo giá)</button>
       <button class="btn btn-success" onclick="loadByCategory()">🔍 Lọc theo Category</button>
     </div>
   </div>
@@ -28,7 +28,9 @@
         <th>ID</th>
         <th>Tiêu đề</th>
         <th>Giá</th>
-        <th>Thuộc User</th>
+        <th>Số lượng</th>
+        <th>User</th>
+        <th>Category</th>
         <th>Hành động</th>
       </tr>
     </thead>
@@ -48,15 +50,18 @@
     <div class="col-12">
       <input type="text" id="description" class="form-control" placeholder="Mô tả">
     </div>
-    <div class="col-md-6">
+    <div class="col-md-3">
       <input type="number" id="price" class="form-control" placeholder="Giá" required>
     </div>
-    <div class="col-md-6">
+    <div class="col-md-3">
       <input type="number" id="userId" class="form-control" placeholder="User ID" required>
     </div>
-    <div class="col-12">
+    <div class="col-md-3">
+      <input type="number" id="categoryId" class="form-control" placeholder="Category ID" required>
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
       <button type="submit" class="btn btn-primary" id="submit-btn">Thêm</button>
-      <button type="button" class="btn btn-secondary d-none" id="cancel-btn">Huỷ</button>
+      <button type="button" class="btn btn-secondary ms-2 d-none" id="cancel-btn">Huỷ</button>
     </div>
   </form>
 
@@ -72,9 +77,14 @@ function renderProducts(products) {
                   <td>${p.id}</td>
                   <td>${p.title}</td>
                   <td class="text-end">${formatVND(p.price)}</td>
+                  <td>${p.quantity}</td>
                   <td>${p.user ? p.user.fullname : ""}</td>
+                  <td>${p.category ? p.category.name : ""}</td>
                   <td>
-                    <button class="btn btn-sm btn-warning me-2" onclick="editProduct(${p.id},'${p.title}',${p.quantity},'${p.description}',${p.price})">Sửa</button>
+                    <button class="btn btn-sm btn-warning me-2" 
+                      onclick="editProduct(${p.id},'${p.title}',${p.quantity},'${p.description}',${p.price},${p.user ? p.user.id : 'null'},${p.category ? p.category.id : 'null'})">
+                      Sửa
+                    </button>
                     <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">Xoá</button>
                   </td>
                 </tr>`;
@@ -87,7 +97,7 @@ function loadProducts() {
         url: "/graphql",
         method: "POST",
         contentType: "application/json",
-        data: JSON.stringify({ query: "{ getAllProductsByPrice { id title price quantity description user { fullname } } }" }),
+        data: JSON.stringify({ query: "{ getAllProductsByPrice { id title price quantity description user { id fullname } category { id name } } }" }),
         success: function(response) {
             renderProducts(response.data.getAllProductsByPrice);
         }
@@ -100,7 +110,7 @@ function loadByCategory() {
         alert("Vui lòng nhập Category ID");
         return;
     }
-    let q = `{ getProductsByCategory(categoryId:${categoryId}) { id title price user { fullname } } }`;
+    let q = `{ getProductsByCategory(categoryId:${categoryId}) { id title price quantity user { id fullname } category { id name } } }`;
     $.ajax({
         url: "/graphql",
         method: "POST",
@@ -111,6 +121,7 @@ function loadByCategory() {
         }
     });
 }
+
 loadProducts(); // mặc định load theo giá
 
 // --- Form thêm/sửa ---
@@ -118,6 +129,7 @@ $("#product-form").submit(function(e){
     e.preventDefault();
     const id = $("#productId").val();
     if(id) {
+        // Update
         let q = `
         mutation {
           updateProduct(
@@ -126,11 +138,13 @@ $("#product-form").submit(function(e){
             quantity: ${$("#quantity").val()}
             description: "${$("#description").val()}"
             price: ${$("#price").val()}
+            categoryId: ${$("#categoryId").val()}
           ) { id title price }
         }`;
         $.post({url:"/graphql",contentType:"application/json",data:JSON.stringify({query:q}),
             success:function(){ resetForm(); loadProducts(); }});
     } else {
+        // Create
         let q = `
         mutation {
           createProduct(
@@ -139,6 +153,7 @@ $("#product-form").submit(function(e){
             description: "${$("#description").val()}"
             price: ${$("#price").val()}
             userId: ${$("#userId").val()}
+            categoryId: ${$("#categoryId").val()}
           ) { id title price }
         }`;
         $.post({url:"/graphql",contentType:"application/json",data:JSON.stringify({query:q}),
@@ -154,12 +169,14 @@ function deleteProduct(id) {
     }
 }
 
-function editProduct(id,title,quantity,description,price) {
+function editProduct(id,title,quantity,description,price,userId,categoryId) {
     $("#productId").val(id);
     $("#title").val(title);
     $("#quantity").val(quantity);
     $("#description").val(description);
     $("#price").val(price);
+    $("#userId").val(userId);
+    $("#categoryId").val(categoryId);
     $("#form-title").text("✏️ Sửa sản phẩm");
     $("#submit-btn").text("Cập nhật");
     $("#cancel-btn").removeClass("d-none");

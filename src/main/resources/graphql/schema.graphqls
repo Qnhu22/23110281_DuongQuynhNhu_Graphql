@@ -22,6 +22,7 @@ type Product {
   description: String
   price: Float
   user: User
+  category: Category
 }
 
 # Query (lấy dữ liệu)
@@ -45,7 +46,7 @@ type Mutation {
   deleteCategory(id: ID!): Boolean
 
   # Product
-  createProduct(title: String!, quantity: Int!, description: String, price: Float!, userId: ID!): Product
-  updateProduct(id: ID!, title: String, quantity: Int, description: String, price: Float): Product
+  createProduct(title: String!, quantity: Int!, description: String, price: Float!, userId: ID!, categoryId: ID!): Product
+  updateProduct(id: ID!, title: String, quantity: Int, description: String, price: Float, categoryId: ID): Product
   deleteProduct(id: ID!): Boolean
 }

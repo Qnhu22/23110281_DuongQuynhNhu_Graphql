@@ -27,10 +27,7 @@ public class GraphQLResolver {
 
     @QueryMapping
     public List<Product> getProductsByCategory(@Argument Long categoryId) {
-        Category c = categoryRepo.findById(categoryId).orElseThrow();
-        return c.getUsers().stream()
-                .flatMap(u -> u.getProducts().stream())
-                .toList();
+        return productRepo.findByCategoryId(categoryId);
     }
 
     @QueryMapping
@@ -115,14 +112,17 @@ public class GraphQLResolver {
                                  @Argument int quantity,
                                  @Argument String description,
                                  @Argument double price,
-                                 @Argument Long userId) {
+                                 @Argument Long userId,
+                                 @Argument Long categoryId) {
         User u = userRepo.findById(userId).orElseThrow();
+        Category c = categoryRepo.findById(categoryId).orElseThrow();
         Product p = Product.builder()
                 .title(title)
                 .quantity(quantity)
                 .description(description)
                 .price(price)
                 .user(u)
+                .category(c)
                 .build();
         return productRepo.save(p);
     }
@@ -132,12 +132,17 @@ public class GraphQLResolver {
                                  @Argument String title,
                                  @Argument Integer quantity,
                                  @Argument String description,
-                                 @Argument Double price) {
+                                 @Argument Double price,
+                                 @Argument Long categoryId) {
         Product p = productRepo.findById(id).orElseThrow();
         if(title != null) p.setTitle(title);
         if(quantity != null) p.setQuantity(quantity);
         if(description != null) p.setDescription(description);
         if(price != null) p.setPrice(price);
+        if(categoryId != null) {
+            Category c = categoryRepo.findById(categoryId).orElseThrow();
+            p.setCategory(c);
+        }
         return productRepo.save(p);
     }
 

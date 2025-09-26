@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Quản lý User</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body class="container py-4">
+
+  <h2 class="text-primary mb-4">👤 Danh sách User</h2>
+
+  <!-- Danh sách user -->
+  <table class="table table-striped table-bordered">
+    <thead class="table-dark">
+      <tr>
+        <th>ID</th>
+        <th>Họ tên</th>
+        <th>Email</th>
+        <th>SĐT</th>
+        <th>Hành động</th>
+      </tr>
+    </thead>
+    <tbody id="user-list"></tbody>
+  </table>
+
+  <!-- Form thêm/sửa user -->
+  <h3 class="text-success mt-4" id="form-title">➕ Thêm User</h3>
+  <form id="user-form" class="row g-3 mt-2">
+    <input type="hidden" id="userId">
+    <div class="col-md-6">
+      <input type="text" id="fullname" class="form-control" placeholder="Họ tên" required>
+    </div>
+    <div class="col-md-6">
+      <input type="email" id="email" class="form-control" placeholder="Email" required>
+    </div>
+    <div class="col-md-6">
+      <input type="password" id="password" class="form-control" placeholder="Mật khẩu" required>
+    </div>
+    <div class="col-md-6">
+      <input type="text" id="phone" class="form-control" placeholder="Số điện thoại">
+    </div>
+    <div class="col-12">
+      <button type="submit" class="btn btn-primary" id="submit-btn">Thêm</button>
+      <button type="button" class="btn btn-secondary d-none" id="cancel-btn">Huỷ</button>
+    </div>
+  </form>
+
+<script>
+function loadUsers() {
+    $.ajax({
+        url: "/graphql",
+        method: "POST",
+        contentType: "application/json",
+        data: JSON.stringify({ query: "{ getUsers { id fullname email phone } }" }),
+        success: function(response) {
+            let rows = "";
+            response.data.getUsers.forEach(u=>{
+                rows += `<tr>
+                          <td>${u.id}</td>
+                          <td>${u.fullname}</td>
+                          <td>${u.email}</td>
+                          <td>${u.phone ?? ""}</td>
+                          <td>
+                            <button class="btn btn-sm btn-warning me-2" onclick="editUser(${u.id},'${u.fullname}','${u.email}','${u.phone ?? ""}')">Sửa</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id})">Xoá</button>
+                          </td>
+                        </tr>`;
+            });
+            $("#user-list").html(rows);
+        }
+    });
+}
+loadUsers();
+
+$("#user-form").submit(function(e){
+    e.preventDefault();
+    const id = $("#userId").val();
+    if(id) {
+        // Update
+        let q = `
+        mutation {
+          updateUser(
+            id: ${id}
+            fullname: "${$("#fullname").val()}"
+            email: "${$("#email").val()}"
+            password: "${$("#password").val()}"
+            phone: "${$("#phone").val()}"
+          ) { id fullname email phone }
+        }`;
+        $.post({
+            url: "/graphql",
+            contentType: "application/json",
+            data: JSON.stringify({query: q}),
+            success: function(){ 
+                resetForm();
+                loadUsers();
+            }
+        });
+    } else {
+        // Create
+        let q = `
+        mutation {
+          createUser(
+            fullname: "${$("#fullname").val()}"
+            email: "${$("#email").val()}"
+            password: "${$("#password").val()}"
+            phone: "${$("#phone").val()}"
+          ) { id fullname email phone }
+        }`;
+        $.post({
+            url: "/graphql",
+            contentType: "application/json",
+            data: JSON.stringify({query: q}),
+            success: function(){ 
+                resetForm();
+                loadUsers();
+            }
+        });
+    }
+});
+
+function deleteUser(id) {
+    if(confirm("Bạn có chắc chắn muốn xoá user này?")) {
+        let q = `mutation { deleteUser(id: ${id}) }`;
+        $.post({
+            url: "/graphql",
+            contentType: "application/json",
+            data: JSON.stringify({query: q}),
+            success: function(){ loadUsers(); }
+        });
+    }
+}
+
+function editUser(id,fullname,email,phone) {
+    $("#userId").val(id);
+    $("#fullname").val(fullname);
+    $("#email").val(email);
+    $("#phone").val(phone);
+    $("#form-title").text("✏️ Sửa User");
+    $("#submit-btn").text("Cập nhật");
+    $("#cancel-btn").removeClass("d-none");
+}
+
+$("#cancel-btn").click(function(){
+    resetForm();
+});
+
+function resetForm() {
+    $("#userId").val("");
+    $("#user-form")[0].reset();
+    $("#form-title").text("➕ Thêm User");
+    $("#submit-btn").text("Thêm");
+    $("#cancel-btn").addClass("d-none");
+}
+</script>
+</body>
+</html>

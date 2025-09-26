@@ -1,0 +1,51 @@
+type User {
+  id: ID!
+  fullname: String
+  email: String
+  password: String
+  phone: String
+  categories: [Category]
+  products: [Product]
+}
+
+type Category {
+  id: ID!
+  name: String
+  images: String
+  users: [User]
+}
+
+type Product {
+  id: ID!
+  title: String
+  quantity: Int
+  description: String
+  price: Float
+  user: User
+}
+
+# Query (lấy dữ liệu)
+type Query {
+  getAllProductsByPrice: [Product]
+  getProductsByCategory(categoryId: ID!): [Product]
+  getUsers: [User]
+  getCategories: [Category]
+}
+
+# Mutation (CRUD)
+type Mutation {
+  # User
+  createUser(fullname: String!, email: String!, password: String!, phone: String): User
+  updateUser(id: ID!, fullname: String, email: String, password: String, phone: String): User
+  deleteUser(id: ID!): Boolean
+
+  # Category
+  createCategory(name: String!, images: String): Category
+  updateCategory(id: ID!, name: String, images: String): Category
+  deleteCategory(id: ID!): Boolean
+
+  # Product
+  createProduct(title: String!, quantity: Int!, description: String, price: Float!, userId: ID!): Product
+  updateProduct(id: ID!, title: String, quantity: Int, description: String, price: Float): Product
+  deleteProduct(id: ID!): Boolean
+}
